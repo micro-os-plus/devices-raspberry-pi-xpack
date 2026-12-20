@@ -135,7 +135,8 @@ namespace device
     // Bring up the crystal oscillator.
     XOSC->CTRL = XOSC_CTRL_FREQ_RANGE_VALUE_1_15MHZ;
     XOSC->STARTUP = ((XOSC_HZ / 1000) + 128) / 256;
-    XOSC->CTRL |= (XOSC_CTRL_ENABLE_VALUE_ENABLE << XOSC_CTRL_ENABLE_LSB);
+    XOSC->CTRL
+        = XOSC->CTRL | (XOSC_CTRL_ENABLE_VALUE_ENABLE << XOSC_CTRL_ENABLE_LSB);
     while (!(XOSC->STATUS & XOSC_STATUS_STABLE_BITS))
       {
         // Busy wait for the crystal to stabilise.
@@ -144,19 +145,21 @@ namespace device
     // Cleanly switch clk_sys and clk_ref away from their aux sources
     // before reconfiguring the PLL and the aux muxes, to avoid
     // glitches.
-    CLOCKS->CLK_SYS_CTRL &= ~CLOCKS_CLK_SYS_CTRL_SRC_BITS;
+    CLOCKS->CLK_SYS_CTRL
+        = CLOCKS->CLK_SYS_CTRL & ~CLOCKS_CLK_SYS_CTRL_SRC_BITS;
     while (CLOCKS->CLK_SYS_SELECTED != 0x1)
       {
         // Busy wait for the glitchless mux to settle on clk_ref.
       }
-    CLOCKS->CLK_REF_CTRL &= ~CLOCKS_CLK_REF_CTRL_SRC_BITS;
+    CLOCKS->CLK_REF_CTRL
+        = CLOCKS->CLK_REF_CTRL & ~CLOCKS_CLK_REF_CTRL_SRC_BITS;
     while (CLOCKS->CLK_REF_SELECTED != 0x1)
       {
         // Busy wait for the glitchless mux to settle on the ROSC.
       }
 
     // Release the system PLL from reset.
-    RESETS->RESET &= ~RESETS_RESET_PLL_SYS_BITS;
+    RESETS->RESET = RESETS->RESET & ~RESETS_RESET_PLL_SYS_BITS;
     while (!(RESETS->RESET_DONE & RESETS_RESET_PLL_SYS_BITS))
       {
         // Busy wait for the reset to complete.
@@ -165,14 +168,14 @@ namespace device
     // Configure the system PLL for a 125 MHz clk_sys.
     PLL_SYS->CS = pll_sys_refdiv;
     PLL_SYS->FBDIV_INT = pll_sys_fbdiv;
-    PLL_SYS->PWR &= ~(PLL_PWR_PD_BITS | PLL_PWR_VCOPD_BITS);
+    PLL_SYS->PWR = PLL_SYS->PWR & ~(PLL_PWR_PD_BITS | PLL_PWR_VCOPD_BITS);
     while (!(PLL_SYS->CS & PLL_CS_LOCK_BITS))
       {
         // Busy wait for the PLL to lock.
       }
     PLL_SYS->PRIM = (pll_sys_postdiv1 << PLL_PRIM_POSTDIV1_LSB)
                     | (pll_sys_postdiv2 << PLL_PRIM_POSTDIV2_LSB);
-    PLL_SYS->PWR &= ~PLL_PWR_POSTDIVPD_BITS;
+    PLL_SYS->PWR = PLL_SYS->PWR & ~PLL_PWR_POSTDIVPD_BITS;
 
     // clk_ref = XOSC, undivided.
     CLOCKS->CLK_REF_CTRL
@@ -254,7 +257,8 @@ namespace device
     RP2350_REG32 (XOSC_BASE, XOSC_STARTUP_OFFSET)
         = ((XOSC_HZ / 1000) + 128) / 256;
     RP2350_REG32 (XOSC_BASE, XOSC_CTRL_OFFSET)
-        |= (XOSC_CTRL_ENABLE_VALUE_ENABLE << XOSC_CTRL_ENABLE_LSB);
+        = RP2350_REG32 (XOSC_BASE, XOSC_CTRL_OFFSET)
+          | (XOSC_CTRL_ENABLE_VALUE_ENABLE << XOSC_CTRL_ENABLE_LSB);
     while (!(RP2350_REG32 (XOSC_BASE, XOSC_STATUS_OFFSET)
              & XOSC_STATUS_STABLE_BITS))
       {
@@ -265,13 +269,15 @@ namespace device
     // before reconfiguring the PLL and the aux muxes, to avoid
     // glitches.
     RP2350_REG32 (CLOCKS_BASE, CLOCKS_CLK_SYS_CTRL_OFFSET)
-        &= ~CLOCKS_CLK_SYS_CTRL_SRC_BITS;
+        = RP2350_REG32 (CLOCKS_BASE, CLOCKS_CLK_SYS_CTRL_OFFSET)
+          & ~CLOCKS_CLK_SYS_CTRL_SRC_BITS;
     while (RP2350_REG32 (CLOCKS_BASE, CLOCKS_CLK_SYS_SELECTED_OFFSET) != 0x1)
       {
         // Busy wait for the glitchless mux to settle on clk_ref.
       }
     RP2350_REG32 (CLOCKS_BASE, CLOCKS_CLK_REF_CTRL_OFFSET)
-        &= ~CLOCKS_CLK_REF_CTRL_SRC_BITS;
+        = RP2350_REG32 (CLOCKS_BASE, CLOCKS_CLK_REF_CTRL_OFFSET)
+          & ~CLOCKS_CLK_REF_CTRL_SRC_BITS;
     while (RP2350_REG32 (CLOCKS_BASE, CLOCKS_CLK_REF_SELECTED_OFFSET) != 0x1)
       {
         // Busy wait for the glitchless mux to settle on the ROSC.
@@ -279,7 +285,8 @@ namespace device
 
     // Release the system PLL from reset.
     RP2350_REG32 (RESETS_BASE, RESETS_RESET_OFFSET)
-        &= ~RESETS_RESET_PLL_SYS_BITS;
+        = RP2350_REG32 (RESETS_BASE, RESETS_RESET_OFFSET)
+          & ~RESETS_RESET_PLL_SYS_BITS;
     while (!(RP2350_REG32 (RESETS_BASE, RESETS_RESET_DONE_OFFSET)
              & RESETS_RESET_PLL_SYS_BITS))
       {
@@ -290,7 +297,8 @@ namespace device
     RP2350_REG32 (PLL_SYS_BASE, PLL_CS_OFFSET) = pll_sys_refdiv;
     RP2350_REG32 (PLL_SYS_BASE, PLL_FBDIV_INT_OFFSET) = pll_sys_fbdiv;
     RP2350_REG32 (PLL_SYS_BASE, PLL_PWR_OFFSET)
-        &= ~(PLL_PWR_PD_BITS | PLL_PWR_VCOPD_BITS);
+        = RP2350_REG32 (PLL_SYS_BASE, PLL_PWR_OFFSET)
+          & ~(PLL_PWR_PD_BITS | PLL_PWR_VCOPD_BITS);
     while (!(RP2350_REG32 (PLL_SYS_BASE, PLL_CS_OFFSET) & PLL_CS_LOCK_BITS))
       {
         // Busy wait for the PLL to lock.
@@ -298,7 +306,9 @@ namespace device
     RP2350_REG32 (PLL_SYS_BASE, PLL_PRIM_OFFSET)
         = (pll_sys_postdiv1 << PLL_PRIM_POSTDIV1_LSB)
           | (pll_sys_postdiv2 << PLL_PRIM_POSTDIV2_LSB);
-    RP2350_REG32 (PLL_SYS_BASE, PLL_PWR_OFFSET) &= ~PLL_PWR_POSTDIVPD_BITS;
+    RP2350_REG32 (PLL_SYS_BASE, PLL_PWR_OFFSET)
+        = RP2350_REG32 (PLL_SYS_BASE, PLL_PWR_OFFSET)
+          & ~PLL_PWR_POSTDIVPD_BITS;
 
     // clk_ref = XOSC, undivided.
     RP2350_REG32 (CLOCKS_BASE, CLOCKS_CLK_REF_CTRL_OFFSET)
